@@ -17,3 +17,9 @@ aws_state() {
     -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_DEFAULT_REGION \
     amazon/aws-cli --endpoint-url "$STATE_ENDPOINT" "$@"
 }
+
+# Terraform against the stack, with the state backend credentials loaded
+tfs() {
+  load_state_env || return 1
+  terraform -chdir="$ROOT/stack" "$@"
+}

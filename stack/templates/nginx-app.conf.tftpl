@@ -1,0 +1,19 @@
+server {
+    listen 80 default_server;
+%{ if healthy ~}
+    location /health {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+    location / {
+        root /usr/share/nginx/html;
+        index index.html;
+    }
+%{ else ~}
+    location / {
+        default_type text/plain;
+        return 500 "broken release ${release}\n";
+    }
+%{ endif ~}
+}

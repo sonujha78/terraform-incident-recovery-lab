@@ -1,0 +1,19 @@
+# Docker's embedded DNS: "app-pool" resolves to every running app node
+resolver 127.0.0.11 valid=5s ipv6=off;
+
+server {
+    listen 80 default_server;
+
+    location /health {
+        access_log off;
+        default_type text/plain;
+        return 200 "proxy ok\n";
+    }
+
+    location / {
+        set $backend "http://app-pool";
+        proxy_pass $backend;
+        proxy_connect_timeout 2s;
+        proxy_next_upstream error timeout http_502 http_503;
+    }
+}

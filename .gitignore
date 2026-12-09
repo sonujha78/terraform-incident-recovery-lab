@@ -55,3 +55,4 @@ tfplan
 state-backups/*
 !state-backups/.gitkeep
 .state.env
+.timers/
