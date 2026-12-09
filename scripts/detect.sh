@@ -32,11 +32,15 @@ else
   echo "no lock"
 fi
 
-echo; echo "-- state vs reality"
-in_state=$(tfs state list 2>/dev/null | grep -c '^docker_container\.' || true)
-in_docker=$(docker ps -a --filter "label=$PROJECT_LABEL" --filter "label=env=$ENVN" -q | wc -l)
-echo "containers in state: $in_state | containers in Docker: $in_docker"
-[ "$in_state" -ne "$in_docker" ] && echo "MISMATCH: state and Docker disagree"
+echo; echo "-- state vs reality (by name)"
+state_names="$(tfs show -json 2>/dev/null | jq -r '.values.root_module.resources[]? | select(.type=="docker_container") | .values.name' | sort)"
+docker_names="$(docker ps -a --filter "label=$PROJECT_LABEL" --filter "label=env=$ENVN" --format '{{.Names}}' | sort)"
+only_state="$(comm -23 <(echo "$state_names") <(echo "$docker_names"))"
+only_docker="$(comm -13 <(echo "$state_names") <(echo "$docker_names"))"
+echo "in state: $(echo "$state_names" | grep -c .) | in Docker: $(echo "$docker_names" | grep -c .)"
+[ -n "$only_state" ]  && echo "MISMATCH, in state but NOT in Docker: $(echo $only_state)"
+[ -n "$only_docker" ] && echo "MISMATCH, in Docker but NOT in state: $(echo $only_docker)"
+[ -z "$only_state$only_docker" ] && echo "names match"
 
 echo; echo "-- data"
 SQL="select count(*) || ' rows in orders' from orders"
