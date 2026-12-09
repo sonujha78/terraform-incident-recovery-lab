@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One report: containers, service, lock, drift, data.
+# One report: containers, service, lock, state vs reality, data, drift.
 set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 ENVN="${ENVN:-dev}"
@@ -17,11 +17,26 @@ for i in $(seq 1 6); do curl -s -o /dev/null -w '%{http_code} ' "http://127.0.0.
 echo; echo "-- state lock"
 keys="$(aws_state s3api list-objects-v2 --bucket "$STATE_BUCKET" --prefix "irlab/$ENVN/" --query 'Contents[].Key' --output text 2>&1)"
 echo "$keys" | tr '\t' '\n'
-if grep -q 'tflock' <<<"$keys"; then echo "LOCK PRESENT"; else echo "no lock"; fi
+if grep -q 'tflock' <<<"$keys"; then
+  info="$(aws_state s3 cp "s3://$STATE_BUCKET/irlab/$ENVN/terraform.tfstate.tflock" - 2>/dev/null)"
+  created="$(jq -r .Created <<<"$info" 2>/dev/null)"
+  age=$(( $(date +%s) - $(date -d "$created" +%s 2>/dev/null || date +%s) ))
+  echo "LOCK PRESENT: id=$(jq -r .ID <<<"$info") who=$(jq -r .Who <<<"$info") op=$(jq -r .Operation <<<"$info") age=$((age / 60)) min"
+  alive=0
+  for p in $(pgrep -x terraform); do
+    [ "$(readlink "/proc/$p/cwd")" = "$ROOT/stack" ] && alive=1
+  done
+  if [ "$alive" -eq 1 ]; then echo "a terraform process for this stack IS running (do not force-unlock)"
+  else echo "no terraform process for this stack is running (lock may be orphaned)"; fi
+else
+  echo "no lock"
+fi
 
-echo; echo "-- state versions in the bucket"
-aws_state s3api list-object-versions --bucket "$STATE_BUCKET" --prefix "irlab/$ENVN/terraform.tfstate" \
-  --query 'length(Versions)' --output text 2>/dev/null
+echo; echo "-- state vs reality"
+in_state=$(tfs state list 2>/dev/null | grep -c '^docker_container\.' || true)
+in_docker=$(docker ps -a --filter "label=$PROJECT_LABEL" --filter "label=env=$ENVN" -q | wc -l)
+echo "containers in state: $in_state | containers in Docker: $in_docker"
+[ "$in_state" -ne "$in_docker" ] && echo "MISMATCH: state and Docker disagree"
 
 echo; echo "-- data"
 SQL="select count(*) || ' rows in orders' from orders"

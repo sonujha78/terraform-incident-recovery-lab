@@ -1,16 +1,23 @@
 .RECIPEPREFIX = >
 SHELL := /usr/bin/env bash
+ENVN ?= dev
 
-.PHONY: detect inject verify state-backup
+.PHONY: detect inject verify state-backup plan apply
 
-detect:       ## report on containers, service, lock, drift and data
-> ./scripts/detect.sh
+detect:
+> ENVN=$(ENVN) ./scripts/detect.sh
 
-inject:       ## make inject INC=INC-01
-> ./scripts/inject.sh $(INC)
+inject:
+> ENVN=$(ENVN) ./scripts/inject.sh $(INC)
 
-verify:       ## make verify INC=INC-01
-> ./scripts/verify.sh $(INC)
+verify:
+> ENVN=$(ENVN) ./scripts/verify.sh $(INC)
 
-state-backup: ## download the current remote state
-> ./scripts/state-backup.sh
+state-backup:
+> ENVN=$(ENVN) ./scripts/state-backup.sh
+
+plan:
+> source scripts/common.sh && tfs plan -var-file=envs/$(ENVN).tfvars
+
+apply:
+> source scripts/common.sh && tfs apply -var-file=envs/$(ENVN).tfvars
