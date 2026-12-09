@@ -21,3 +21,11 @@ plan:
 
 apply:
 > source scripts/common.sh && tfs apply -var-file=envs/$(ENVN).tfvars
+
+.PHONY: state-versions state-restore
+
+state-versions:
+> ENVN=$(ENVN) ./scripts/state-versions.sh
+
+state-restore:
+> ENVN=$(ENVN) ./scripts/state-restore.sh $(VID)

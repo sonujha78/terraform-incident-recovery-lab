@@ -23,3 +23,12 @@ tfs() {
   load_state_env || return 1
   terraform -chdir="$ROOT/stack" "$@"
 }
+
+# Print one older version of an object from the state bucket on stdout.
+# usage: state_get_version KEY VERSION_ID
+state_get_version() {
+  load_state_env || return 1
+  docker run --rm --network host --entrypoint sh \
+    -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_DEFAULT_REGION \
+    amazon/aws-cli -c "aws --endpoint-url '$STATE_ENDPOINT' s3api get-object --bucket '$STATE_BUCKET' --key '$1' --version-id '$2' /tmp/out >/dev/null && cat /tmp/out"
+}

@@ -45,7 +45,20 @@ case "$INC" in
     terraform -chdir="$ROOT/stack" state rm 'docker_container.app[0]' >/dev/null
     finish "The dev deploy pipeline started failing today. The website itself is still up."
     ;;
+  INC-04)
+    lock_present && { echo "A lock exists. Resolve it first, then inject."; exit 1; }
+    mkdir -p "$ROOT/.timers" "$ROOT/state-backups"
+    GOOD="$ROOT/state-backups/$ENVN-before-INC-04-$(date -u +%Y%m%dT%H%M%SZ).tfstate"
+    aws_state s3 cp "s3://$STATE_BUCKET/irlab/$ENVN/terraform.tfstate" - > "$GOOD"
+    jq -e '.resources | length > 0' "$GOOD" >/dev/null 2>&1 \
+      || { echo "the current state is not healthy; refusing to inject"; exit 1; }
+    # someone uploads a state with an empty resource list (same lineage, newer serial)
+    jq '.resources = [] | .outputs = {} | .serial += 1' "$GOOD" > "$ROOT/.timers/bad-state.json"
+    ( cd "$ROOT" && aws_state s3 cp ".timers/bad-state.json" "s3://$STATE_BUCKET/irlab/$ENVN/terraform.tfstate" >/dev/null )
+    rm -f "$ROOT/.timers/bad-state.json"
+    finish "The nightly plan job now wants to ADD 10 resources and nothing is in state. The site is fine. Do NOT run apply." 
+    ;;
   *)
-    echo "usage: $0 INC-01 | INC-02 | INC-03   (more are added one by one)"
+    echo "usage: $0 INC-01 | INC-02 | INC-03 | INC-04   (more are added one by one)"
     exit 1 ;;
 esac
