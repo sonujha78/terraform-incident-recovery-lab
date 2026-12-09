@@ -210,3 +210,30 @@ resource "terraform_data" "seed" {
     EOT
   }
 }
+
+# Release step: runs a database migration after the app nodes are deployed.
+# If it fails, Terraform marks it tainted and the apply stops halfway.
+resource "terraform_data" "migrate" {
+  triggers_replace = [var.release_version]
+  depends_on       = [docker_container.app, terraform_data.seed]
+
+  provisioner "local-exec" {
+    interpreter = ["/bin/bash", "-c"]
+
+    environment = {
+      MIGRATION_OK = tostring(var.migration_ok)
+      RELEASE      = var.release_version
+    }
+
+    command = <<-EOT
+      set -euo pipefail
+      echo "running migration for release $RELEASE"
+      if [ "$MIGRATION_OK" != "true" ]; then
+        echo "migration failed: relation orders_v2 does not exist" >&2
+        exit 1
+      fi
+      docker exec -i ${docker_container.db.name} psql -U app -d orders -v ON_ERROR_STOP=1 \
+        -c "ALTER TABLE orders ADD COLUMN IF NOT EXISTS release text"
+    EOT
+  }
+}

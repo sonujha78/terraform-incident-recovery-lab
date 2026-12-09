@@ -58,7 +58,16 @@ case "$INC" in
     rm -f "$ROOT/.timers/bad-state.json"
     finish "The nightly plan job now wants to ADD 10 resources and nothing is in state. The site is fine. Do NOT run apply." 
     ;;
+  INC-05)
+    lock_present && { echo "A lock exists. Resolve it first, then inject."; exit 1; }
+    LOG=/tmp/irlab-inc05.log
+    terraform -chdir="$ROOT/stack" apply -auto-approve -input=false \
+      -var-file="envs/$ENVN.tfvars" -var release_version=v1.1.0 -var migration_ok=false > "$LOG" 2>&1
+    rc=$?
+    [ "$rc" -ne 0 ] || { echo "the apply unexpectedly succeeded; nothing to investigate"; exit 1; }
+    finish "A deploy job for release v1.1.0 ended with an error. The pipeline log is in $LOG."
+    ;;
   *)
-    echo "usage: $0 INC-01 | INC-02 | INC-03 | INC-04   (more are added one by one)"
+    echo "usage: $0 INC-01 | INC-02 | INC-03 | INC-04 | INC-05   (more are added one by one)"
     exit 1 ;;
 esac

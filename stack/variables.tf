@@ -38,3 +38,9 @@ variable "release_healthy" {
   type        = bool
   default     = true
 }
+
+variable "migration_ok" {
+  description = "Set to false to make the database migration step fail (used by INC-05)"
+  type        = bool
+  default     = true
+}

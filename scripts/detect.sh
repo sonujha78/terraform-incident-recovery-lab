@@ -13,6 +13,7 @@ docker ps -a --filter name=irlab-state --format '{{.Names}}|{{.Status}}' | colum
 
 echo; echo "-- service (6 requests through the proxy)"
 for i in $(seq 1 6); do curl -s -o /dev/null -w '%{http_code} ' "http://127.0.0.1:8085/"; done; echo
+echo "releases served: $(for i in $(seq 1 6); do curl -s http://127.0.0.1:8085/ | grep -o 'release: [^<]*'; done | sort | uniq -c | tr -s ' ' | tr '\n' ';')"
 
 echo; echo "-- state lock"
 keys="$(aws_state s3api list-objects-v2 --bucket "$STATE_BUCKET" --prefix "irlab/$ENVN/" --query 'Contents[].Key' --output text 2>&1)"
@@ -45,6 +46,9 @@ echo "in state: $(echo "$state_names" | grep -c .) | in Docker: $(echo "$docker_
 echo; echo "-- data"
 SQL="select count(*) || ' rows in orders' from orders"
 docker exec "irlab-$ENVN-db" psql -U app -d orders -tAc "$SQL" 2>&1 | head -1
+
+echo; echo "-- tainted resources"
+tfs show -no-color 2>/dev/null | grep -E '^# .*\(tainted\)' || echo "none"
 
 echo; echo "-- drift (terraform plan)"
 tfs plan -var-file="envs/$ENVN.tfvars" -detailed-exitcode -lock-timeout=3s -no-color > /tmp/irlab-detect-plan.log 2>&1
