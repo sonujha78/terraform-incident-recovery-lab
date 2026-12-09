@@ -42,3 +42,15 @@ terraform.rc
 # Optional: ignore plan files saved before destroying Terraform configuration
 # Uncomment the line below if you want to ignore planout files.
 # planout
+
+# --- project specific ---
+!stack/envs/*.tfvars
+bootstrap/terraform.tfstate*
+bootstrap/.terraform/
+stack/.terraform/
+*.tfplan
+tfplan
+.env
+.minio-credentials
+state-backups/*
+!state-backups/.gitkeep
