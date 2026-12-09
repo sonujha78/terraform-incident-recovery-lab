@@ -54,3 +54,4 @@ tfplan
 .minio-credentials
 state-backups/*
 !state-backups/.gitkeep
+.state.env
