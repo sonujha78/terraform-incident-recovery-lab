@@ -24,7 +24,8 @@ aws_state s3api list-object-versions --bucket "$STATE_BUCKET" --prefix "irlab/$E
   --query 'length(Versions)' --output text 2>/dev/null
 
 echo; echo "-- data"
-docker exec "irlab-$ENVN-db" psql -U app -d orders -tAc 'select count(*) || '"' rows in orders'"'' 2>&1 | head -1
+SQL="select count(*) || ' rows in orders' from orders"
+docker exec "irlab-$ENVN-db" psql -U app -d orders -tAc "$SQL" 2>&1 | head -1
 
 echo; echo "-- drift (terraform plan)"
 tfs plan -var-file="envs/$ENVN.tfvars" -detailed-exitcode -lock-timeout=3s -no-color > /tmp/irlab-detect-plan.log 2>&1
