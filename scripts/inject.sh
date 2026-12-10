@@ -72,9 +72,23 @@ case "$INC" in
       || { echo "stack/ has uncommitted changes; commit or revert them first"; exit 1; }
     mkdir -p "$ROOT/.timers"
     docker inspect -f '{{.Id}}' "irlab-$ENVN-db" > "$ROOT/.timers/INC-06.dbid"
-    sed -i -E 's/docker_container\.db\b/docker_container.database/g; s/resource "docker_container" "db"/resource "docker_container" "database"/' \
+    # rename the database resource: whichever name it has now becomes the other one
+    if grep -q 'resource "docker_container" "database"' "$ROOT/stack/main.tf"; then
+      FROM=database; TO=dbserver
+    else
+      FROM=db; TO=database
+    fi
+    # drop any moved block so the rename looks like a plain rename
+    python3 - "$ROOT/stack/main.tf" <<'PYEOF'
+import re, sys
+p = sys.argv[1]
+s = open(p).read()
+s = re.sub(r'\n\s*moved \{[^}]*\}\n?', '\n', s)
+open(p, 'w').write(s)
+PYEOF
+    sed -i -E "s/docker_container\.${FROM}\b/docker_container.${TO}/g; s/resource \"docker_container\" \"${FROM}\"/resource \"docker_container\" \"${TO}\"/" \
       "$ROOT/stack/main.tf" "$ROOT/stack/outputs.tf"
-    finish "A teammate pushed 'rename db resource for consistency'. The pipeline plan comment is very long, nobody has read it, and auto-merge is on."
+    finish "A teammate pushed 'rename the database resource'. The pipeline plan comment is very long, nobody has read it, and auto-merge is on."
     ;;
   *)
     echo "usage: $0 INC-01 | INC-02 | INC-03 | INC-04 | INC-05 | INC-06   (more are added one by one)"
