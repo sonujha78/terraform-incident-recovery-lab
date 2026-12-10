@@ -39,8 +39,8 @@ resource "docker_container" "app" {
   image         = docker_image.nginx.image_id
   restart       = "unless-stopped"
   must_run      = true
-  memory        = 64
-  memory_swap   = 64
+  memory        = var.app_memory_mb
+  memory_swap   = var.app_memory_mb
   security_opts = ["no-new-privileges:true"]
 
   env = ["API_TOKEN=${random_password.api_token.result}"]

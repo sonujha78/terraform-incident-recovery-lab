@@ -44,3 +44,9 @@ variable "migration_ok" {
   type        = bool
   default     = true
 }
+
+variable "app_memory_mb" {
+  description = "Memory limit of each app node in MB (also the swap limit, so swap stays off)"
+  type        = number
+  default     = 64
+}

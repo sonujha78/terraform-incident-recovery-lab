@@ -39,3 +39,8 @@ gate:
 
 scan:
 > ENVN=$(ENVN) ./scripts/secret-scan.sh
+
+.PHONY: drift-detail
+
+drift-detail:
+> source scripts/common.sh && tfs plan -refresh-only -no-color -var-file=envs/$(ENVN).tfvars | grep -v 'Refreshing state'

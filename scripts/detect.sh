@@ -55,7 +55,8 @@ tfs plan -var-file="envs/$ENVN.tfvars" -detailed-exitcode -lock-timeout=3s -no-c
 rc=$?
 case "$rc" in
   0) echo "NO DRIFT: infrastructure matches the code" ;;
-  2) echo "CHANGES PENDING:"; grep -E '^  # |^Plan:' /tmp/irlab-detect-plan.log ;;
+  2) echo "CHANGES PENDING:"; grep -E '^  # |^Plan:' /tmp/irlab-detect-plan.log
+     grep -E '^ +~ (memory|memory_swap|cpu_shares|restart) ' /tmp/irlab-detect-plan.log | sed 's/^ */     setting: /' ;;
   *) echo "PLAN FAILED:"; grep -E -A8 '^Error|Error:' /tmp/irlab-detect-plan.log | head -20 ;;
 esac
 exit "$rc"

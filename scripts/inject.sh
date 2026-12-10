@@ -111,7 +111,16 @@ TFEOF
       || { echo "the apply failed; see $LOG"; tail -5 "$LOG"; exit 1; }
     finish "Security says a credential is visible in the public CI log of the last deploy ($LOG). The site works normally."
     ;;
+  INC-08)
+    git -C "$ROOT" diff --quiet -- stack \
+      || { echo "stack/ has uncommitted changes; commit or revert them first"; exit 1; }
+    cur=$(( $(docker inspect -f '{{.HostConfig.Memory}}' "irlab-$ENVN-app-2") / 1024 / 1024 ))
+    new=$(( cur * 2 ))
+    # an engineer raises the memory limit by hand (swap = memory, as in the code)
+    docker update --memory "${new}m" --memory-swap "${new}m" "irlab-$ENVN-app-2" >/dev/null
+    finish "A nightly drift report flagged app-2. The on-call engineer says they 'fixed an out-of-memory problem at 3am'. There is no ticket."
+    ;;
   *)
-    echo "usage: $0 INC-01 | INC-02 | INC-03 | INC-04 | INC-05 | INC-06 | INC-07   (more are added one by one)"
+    echo "usage: $0 INC-01 | INC-02 | INC-03 | INC-04 | INC-05 | INC-06 | INC-07 | INC-08   (more are added one by one)"
     exit 1 ;;
 esac
