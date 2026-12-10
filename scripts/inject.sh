@@ -135,7 +135,30 @@ TFEOF
       || { echo "the deploy failed; see $LOG"; tail -5 "$LOG"; exit 1; }
     finish "Customers report errors right after the v1.2.0 release. Support says the whole site shows an error page."
     ;;
+  INC-10)
+    git -C "$ROOT" diff --quiet -- stack \
+      || { echo "stack/ has uncommitted changes; commit or revert them first"; exit 1; }
+    LOCKF="$ROOT/stack/.terraform.lock.hcl"
+    [ -f "$LOCKF" ] || { echo "no lock file found"; exit 1; }
+    # a bad merge corrupts the recorded hashes of the random provider
+    python3 - "$LOCKF" <<'PYEOF'
+import re, sys
+p = sys.argv[1]
+s = open(p).read()
+start = s.index('provider "registry.terraform.io/hashicorp/random"')
+end = s.index('}\n', s.index('hashes', start))
+block = s[start:end]
+block2 = re.sub(r'"h1:[A-Za-z0-9+/=]+"', '"h1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="', block)
+block2 = re.sub(r'"zh:[0-9a-f]{64}"', '"zh:' + '0' * 64 + '"', block2)
+open(p, 'w').write(s[:start] + block2 + s[end:])
+PYEOF
+    rm -rf "$ROOT/stack/.terraform/providers/registry.terraform.io/hashicorp/random"
+    LOG=/tmp/irlab-inc10.log
+    terraform -chdir="$ROOT/stack" init -input=false > "$LOG" 2>&1 \
+      && { echo "init unexpectedly worked; nothing to investigate"; exit 1; }
+    finish "The CI pipeline fails at 'terraform init' on the main branch. Nothing was deployed. Last change merged: 'resolve merge conflict'."
+    ;;
   *)
-    echo "usage: $0 INC-01 | INC-02 | INC-03 | INC-04 | INC-05 | INC-06 | INC-07 | INC-08 | INC-09   (more are added one by one)"
+    echo "usage: $0 INC-01 | INC-02 | INC-03 | INC-04 | INC-05 | INC-06 | INC-07 | INC-08 | INC-09 | INC-10   (all ten are available)"
     exit 1 ;;
 esac
