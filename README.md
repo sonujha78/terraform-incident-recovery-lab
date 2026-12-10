@@ -440,7 +440,7 @@ Times come from `mttr.csv`, measured by `timer.sh` from injection to a successfu
 | INC-07 Secret leaked | 211 s | **73 s** | |
 | INC-08 Drift | 77 s (revert) | 42 s (accept) | two different decisions |
 | INC-09 Bad release | 63 s | **31 s** | |
-| INC-10 Lock file mismatch | 31 s | not recorded | |
+| INC-10 Lock file mismatch | 31 s | **9 s** | |
 
 **How to read these numbers honestly:** the timer includes reading output and thinking, not only machine time, and the first runs of some incidents included learning and comparing options. They show the learning curve in this guided session, not a benchmark of Terraform or of any team.
 
