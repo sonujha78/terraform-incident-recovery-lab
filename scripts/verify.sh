@@ -26,6 +26,12 @@ rows=$(docker exec "irlab-$ENVN-db" psql -U app -d orders -tAc 'select count(*) 
 tfs plan -var-file="envs/$ENVN.tfvars" -detailed-exitcode -lock-timeout=5s -no-color >/dev/null 2>&1
 [ $? -eq 0 ] && ok "terraform plan shows no changes" || bad "terraform plan is not clean"
 
+if [ -f "$ROOT/.timers/$INC.dbid" ]; then
+  now="$(docker inspect -f '{{.Id}}' "irlab-$ENVN-db" 2>/dev/null || echo none)"
+  [ "$now" = "$(cat "$ROOT/.timers/$INC.dbid")" ] \
+    && ok "database container was not recreated" || bad "database container was recreated"
+fi
+
 echo
 if [ "$fail" -eq 0 ]; then
   echo "RESULT: $INC RECOVERED"

@@ -67,7 +67,16 @@ case "$INC" in
     [ "$rc" -ne 0 ] || { echo "the apply unexpectedly succeeded; nothing to investigate"; exit 1; }
     finish "A deploy job for release v1.1.0 ended with an error. The pipeline log is in $LOG."
     ;;
+  INC-06)
+    git -C "$ROOT" diff --quiet -- stack \
+      || { echo "stack/ has uncommitted changes; commit or revert them first"; exit 1; }
+    mkdir -p "$ROOT/.timers"
+    docker inspect -f '{{.Id}}' "irlab-$ENVN-db" > "$ROOT/.timers/INC-06.dbid"
+    sed -i -E 's/docker_container\.db\b/docker_container.database/g; s/resource "docker_container" "db"/resource "docker_container" "database"/' \
+      "$ROOT/stack/main.tf" "$ROOT/stack/outputs.tf"
+    finish "A teammate pushed 'rename db resource for consistency'. The pipeline plan comment is very long, nobody has read it, and auto-merge is on."
+    ;;
   *)
-    echo "usage: $0 INC-01 | INC-02 | INC-03 | INC-04 | INC-05   (more are added one by one)"
+    echo "usage: $0 INC-01 | INC-02 | INC-03 | INC-04 | INC-05 | INC-06   (more are added one by one)"
     exit 1 ;;
 esac

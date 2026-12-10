@@ -17,7 +17,7 @@ state-backup:
 > ENVN=$(ENVN) ./scripts/state-backup.sh
 
 plan:
-> source scripts/common.sh && tfs plan -var-file=envs/$(ENVN).tfvars
+> source scripts/common.sh && tfs plan -no-color -var-file=envs/$(ENVN).tfvars
 
 apply:
 > source scripts/common.sh && tfs apply -var-file=envs/$(ENVN).tfvars
@@ -29,3 +29,8 @@ state-versions:
 
 state-restore:
 > ENVN=$(ENVN) ./scripts/state-restore.sh $(VID)
+
+.PHONY: gate
+
+gate:
+> ENVN=$(ENVN) ./scripts/plan-gate.sh
