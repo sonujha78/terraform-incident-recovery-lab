@@ -488,6 +488,7 @@ These came from running the lab, not from theory:
 | A command with `<...>` or placeholder text fails | Replace placeholders with real values; the restore script refuses ID values that are not real versions |
 | `make plan` shows no lines with `grep` | Use `make plan` (it uses `-no-color`); colours break `grep` patterns |
 | `terraform output` prints a secret | See INC-07: rotate the secret |
+| `InvalidAccessKeyId` or 403 on `terraform init` or `plan` | The state backend credentials are not loaded in this terminal. Run Terraform through `tfs` (it loads `.state.env`), not plain `terraform -chdir=stack ...` |
 | `no running timer for INC-xx (nothing recorded)` | You ran `verify` without a fresh `make inject` first; inject again to record a time |
 | Another project's containers are missing from output | They are not part of this lab; all scripts filter by label |
 

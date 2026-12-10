@@ -12,7 +12,7 @@ not match any of the checksums recorded in `.terraform.lock.hcl`. Nothing is dep
    - The change WAS intended (new provider version): regenerate the hashes, then commit:
      `terraform -chdir=stack init -upgrade` or
      `terraform -chdir=stack providers lock -platform=linux_amd64 -platform=darwin_arm64`
-4. `terraform -chdir=stack init`, then `make plan` (must be clean) and `make verify INC=INC-10`.
+4. `tfs init` (it loads the backend credentials), then `make plan` (must be clean) and `make verify INC=INC-10`.
 
 ## Never
 Never delete the lock file in CI to "make it work". It is the record that every machine gets
