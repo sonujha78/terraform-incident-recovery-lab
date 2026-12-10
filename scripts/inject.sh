@@ -120,7 +120,22 @@ TFEOF
     docker update --memory "${new}m" --memory-swap "${new}m" "irlab-$ENVN-app-2" >/dev/null
     finish "A nightly drift report flagged app-2. The on-call engineer says they 'fixed an out-of-memory problem at 3am'. There is no ticket."
     ;;
+  INC-09)
+    git -C "$ROOT" diff --quiet -- stack \
+      || { echo "stack/ has uncommitted changes; commit or revert them first"; exit 1; }
+    lock_present && { echo "A lock exists. Resolve it first, then inject."; exit 1; }
+    mkdir -p "$ROOT/.timers"
+    # a "release" is a commit: change the code, commit it, deploy it
+    sed -i -E 's/^release_version *=.*/release_version = "v1.2.0"/; s/^release_healthy *=.*/release_healthy = false/' "$ROOT/stack/envs/$ENVN.tfvars"
+    git -C "$ROOT" add stack/envs/$ENVN.tfvars
+    git -C "$ROOT" commit -q -m "release v1.2.0: enable new request handling" -- stack/envs/$ENVN.tfvars
+    git -C "$ROOT" rev-parse HEAD > "$ROOT/.timers/INC-09.badcommit"
+    LOG=/tmp/irlab-inc09.log
+    terraform -chdir="$ROOT/stack" apply -auto-approve -input=false -var-file="envs/$ENVN.tfvars" > "$LOG" 2>&1 \
+      || { echo "the deploy failed; see $LOG"; tail -5 "$LOG"; exit 1; }
+    finish "Customers report errors right after the v1.2.0 release. Support says the whole site shows an error page."
+    ;;
   *)
-    echo "usage: $0 INC-01 | INC-02 | INC-03 | INC-04 | INC-05 | INC-06 | INC-07 | INC-08   (more are added one by one)"
+    echo "usage: $0 INC-01 | INC-02 | INC-03 | INC-04 | INC-05 | INC-06 | INC-07 | INC-08 | INC-09   (more are added one by one)"
     exit 1 ;;
 esac

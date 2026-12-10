@@ -44,6 +44,14 @@ if [ -f "$ROOT/.timers/$INC.leaked" ]; then
   "$ROOT/scripts/secret-scan.sh" >/dev/null 2>&1 && ok "secret scan is clean" || bad "secret scan still finds an exposed secret"
 fi
 
+if [ -f "$ROOT/.timers/$INC.badcommit" ]; then
+  served="$(curl -s http://127.0.0.1:8085/ | grep -o 'release: [^<]*' | sort -u | tr '\n' ' ')"
+  case "$served" in
+    *v1.2.0*) bad "still serving the bad release ($served)" ;;
+    *)        ok "bad release is gone (serving: $served)" ;;
+  esac
+fi
+
 echo
 if [ "$fail" -eq 0 ]; then
   echo "RESULT: $INC RECOVERED"

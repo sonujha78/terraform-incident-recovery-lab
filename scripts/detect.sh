@@ -13,6 +13,7 @@ docker ps -a --filter name=irlab-state --format '{{.Names}}|{{.Status}}' | colum
 
 echo; echo "-- service (6 requests through the proxy)"
 for i in $(seq 1 6); do curl -s -o /dev/null -w '%{http_code} ' "http://127.0.0.1:8085/"; done; echo
+echo "page body check: $(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8085/) on /, $(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8085/health) on /health"
 echo "releases served: $(for i in $(seq 1 6); do curl -s http://127.0.0.1:8085/ | grep -o 'release: [^<]*'; done | sort | uniq -c | tr -s ' ' | tr '\n' ';')"
 
 echo; echo "-- state lock"
