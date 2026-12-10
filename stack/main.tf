@@ -144,7 +144,7 @@ resource "docker_volume" "db_data" {
   }
 }
 
-resource "docker_container" "db" {
+resource "docker_container" "database" {
   name          = "${local.prefix}-db"
   hostname      = "db"
   image         = docker_image.postgres.image_id
@@ -193,17 +193,17 @@ resource "docker_container" "db" {
 
 # Baseline data so incidents can prove whether data survived
 resource "terraform_data" "seed" {
-  triggers_replace = [docker_container.db.id]
+  triggers_replace = [docker_container.database.id]
 
   provisioner "local-exec" {
     interpreter = ["/bin/bash", "-c"]
     command     = <<-EOT
       set -euo pipefail
       for i in $(seq 1 60); do
-        docker exec ${docker_container.db.name} pg_isready -h 127.0.0.1 -U app -d orders >/dev/null 2>&1 && break
+        docker exec ${docker_container.database.name} pg_isready -h 127.0.0.1 -U app -d orders >/dev/null 2>&1 && break
         sleep 1
       done
-      docker exec -i ${docker_container.db.name} psql -U app -d orders -v ON_ERROR_STOP=1 <<'SQL'
+      docker exec -i ${docker_container.database.name} psql -U app -d orders -v ON_ERROR_STOP=1 <<'SQL'
       CREATE TABLE IF NOT EXISTS orders (id serial PRIMARY KEY, item text NOT NULL, created_at timestamptz DEFAULT now());
       INSERT INTO orders (item) SELECT 'order-' || g FROM generate_series(1,5) g WHERE NOT EXISTS (SELECT 1 FROM orders);
       SQL
@@ -232,8 +232,13 @@ resource "terraform_data" "migrate" {
         echo "migration failed: relation orders_v2 does not exist" >&2
         exit 1
       fi
-      docker exec -i ${docker_container.db.name} psql -U app -d orders -v ON_ERROR_STOP=1 \
+      docker exec -i ${docker_container.database.name} psql -U app -d orders -v ON_ERROR_STOP=1 \
         -c "ALTER TABLE orders ADD COLUMN IF NOT EXISTS release text"
     EOT
   }
+}
+
+moved {
+  from = docker_container.db
+  to   = docker_container.database
 }

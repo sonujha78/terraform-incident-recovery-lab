@@ -7,7 +7,7 @@ output "app_nodes" {
 }
 
 output "db_container" {
-  value = docker_container.db.name
+  value = docker_container.database.name
 }
 
 output "db_password" {
