@@ -43,6 +43,8 @@ resource "docker_container" "app" {
   memory_swap   = 64
   security_opts = ["no-new-privileges:true"]
 
+  env = ["API_TOKEN=${random_password.api_token.result}"]
+
   upload {
     file = "/etc/nginx/conf.d/default.conf"
     content = templatefile("${path.module}/templates/nginx-app.conf.tftpl", {
@@ -241,4 +243,10 @@ resource "terraform_data" "migrate" {
 moved {
   from = docker_container.db
   to   = docker_container.database
+}
+
+# Token given to every app node. Rotating it is a planned operation (INC-07).
+resource "random_password" "api_token" {
+  length  = 32
+  special = false
 }

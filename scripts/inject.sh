@@ -90,7 +90,28 @@ PYEOF
       "$ROOT/stack/main.tf" "$ROOT/stack/outputs.tf"
     finish "A teammate pushed 'rename the database resource'. The pipeline plan comment is very long, nobody has read it, and auto-merge is on."
     ;;
+  INC-07)
+    git -C "$ROOT" diff --quiet -- stack \
+      || { echo "stack/ has uncommitted changes; commit or revert them first"; exit 1; }
+    lock_present && { echo "A lock exists. Resolve it first, then inject."; exit 1; }
+    mkdir -p "$ROOT/.timers"
+    TOKEN="$(terraform -chdir="$ROOT/stack" state pull | jq -r '.resources[] | select(.type=="random_password" and .name=="api_token") | .instances[0].attributes.result')"
+    [ -n "$TOKEN" ] && [ "$TOKEN" != "null" ] || { echo "api_token is not in state; apply the baseline first"; exit 1; }
+    # remember only a hash of the leaked token, never the token
+    printf '%s' "$TOKEN" | sha256sum | cut -d' ' -f1 > "$ROOT/.timers/INC-07.leaked"
+    cat >> "$ROOT/stack/outputs.tf" <<'TFEOF'
+
+# debug: print the token so it shows up in the CI log
+output "api_token_debug" {
+  value = nonsensitive(random_password.api_token.result)
+}
+TFEOF
+    LOG=/tmp/irlab-inc07.log
+    terraform -chdir="$ROOT/stack" apply -auto-approve -input=false -var-file="envs/$ENVN.tfvars" > "$LOG" 2>&1 \
+      || { echo "the apply failed; see $LOG"; tail -5 "$LOG"; exit 1; }
+    finish "Security says a credential is visible in the public CI log of the last deploy ($LOG). The site works normally."
+    ;;
   *)
-    echo "usage: $0 INC-01 | INC-02 | INC-03 | INC-04 | INC-05 | INC-06   (more are added one by one)"
+    echo "usage: $0 INC-01 | INC-02 | INC-03 | INC-04 | INC-05 | INC-06 | INC-07   (more are added one by one)"
     exit 1 ;;
 esac

@@ -32,6 +32,18 @@ if [ -f "$ROOT/.timers/$INC.dbid" ]; then
     && ok "database container was not recreated" || bad "database container was recreated"
 fi
 
+if [ -f "$ROOT/.timers/$INC.leaked" ]; then
+  cur="$(tfs state pull 2>/dev/null | jq -r '.resources[] | select(.type=="random_password" and .name=="api_token") | .instances[0].attributes.result')"
+  if [ "$(printf '%s' "$cur" | sha256sum | cut -d' ' -f1)" = "$(cat "$ROOT/.timers/$INC.leaked")" ]; then
+    bad "the leaked token is still the active token (rotate it)"
+  else
+    ok "the leaked token was rotated"
+  fi
+  docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "irlab-$ENVN-app-1" 2>/dev/null \
+    | grep -qxF "API_TOKEN=$cur" && ok "running app nodes use the new token" || bad "running app nodes do not use the new token"
+  "$ROOT/scripts/secret-scan.sh" >/dev/null 2>&1 && ok "secret scan is clean" || bad "secret scan still finds an exposed secret"
+fi
+
 echo
 if [ "$fail" -eq 0 ]; then
   echo "RESULT: $INC RECOVERED"

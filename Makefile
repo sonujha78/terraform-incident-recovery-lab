@@ -34,3 +34,8 @@ state-restore:
 
 gate:
 > ENVN=$(ENVN) ./scripts/plan-gate.sh
+
+.PHONY: scan
+
+scan:
+> ENVN=$(ENVN) ./scripts/secret-scan.sh
